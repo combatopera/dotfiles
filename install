@@ -11,7 +11,7 @@ $(which gfind || which find) -type f | while read f; do
 
     f="${f:2}"
 
-    [[ "$f" = .* || install = "$f" || project.arid = "$f" || pyproject.toml = "$f" ]] && continue
+    [[ "$f" = .* || "$(basename "$f")" = .* || install = "$f" || project.arid = "$f" || pyproject.toml = "$f" ]] && continue
 
     path=~/".$f"
 
