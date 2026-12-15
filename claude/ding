@@ -1,0 +1,22 @@
+#!/bin/bash
+# Claude Code hooks: play a sound when Claude needs you.
+# start: record when the prompt was sent (UserPromptSubmit).
+# stop: ding if the turn took at least $threshold seconds (Stop).
+# now: ding unconditionally, e.g. a permission prompt or question mid-turn.
+
+set -e
+
+sound=/usr/share/sounds/freedesktop/stereo/complete.oga
+threshold=5
+mark="$XDG_RUNTIME_DIR/claude-turn-$(jq -r .session_id)"
+
+ding() {
+    # Not over SSH, as the sound would play on the remote machine. Backgrounded so the hook returns at once.
+    [ -n "$SSH_CLIENT" ] || paplay "$sound" >/dev/null 2>&1 &
+}
+
+case "$1" in
+    start) date +%s >"$mark" ;;
+    stop) [ $(( $(date +%s) - $(cat "$mark" 2>/dev/null || echo 0) )) -lt $threshold ] || ding ;;
+    now) ding ;;
+esac

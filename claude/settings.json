@@ -2,12 +2,44 @@
   "theme": "auto",
   "cleanupPeriodDays": 400,
   "hooks": {
-    "SessionStart": [
+    "Stop": [
       {
         "hooks": [
           {
             "type": "command",
-            "command": "flock --nonblock \"$XDG_RUNTIME_DIR/taskding-claude-$PPID.lock\" ~/.local/bin/taskding \"$PPID\" >>\"$XDG_RUNTIME_DIR/taskding-claude.log\" 2>&1 &"
+            "command": "bash ~/.claude/ding stop"
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "matcher": "permission_prompt",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/.claude/ding now"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "AskUserQuestion",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/.claude/ding now"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/.claude/ding start"
           }
         ]
       }
