@@ -1,8 +1,9 @@
 #!/bin/bash
 # Claude Code hooks: play a sound when Claude needs you.
 # start: record when the prompt was sent (UserPromptSubmit).
-# stop: ding if the turn took at least $threshold seconds (Stop).
-# now: ding unconditionally, e.g. a permission prompt or question mid-turn.
+# stop: ding at the end of the turn (Stop).
+# now: ding mid-turn, e.g. a permission prompt or question.
+# Either is silent within $threshold seconds of the prompt, when you're likely still watching.
 
 set -e
 
@@ -17,6 +18,5 @@ ding() {
 
 case "$1" in
     start) date +%s >"$mark" ;;
-    stop) [ $(( $(date +%s) - $(cat "$mark" 2>/dev/null || echo 0) )) -lt $threshold ] || ding ;;
-    now) ding ;;
+    stop|now) [ $(( $(date +%s) - $(cat "$mark" 2>/dev/null || echo 0) )) -lt $threshold ] || ding ;;
 esac
