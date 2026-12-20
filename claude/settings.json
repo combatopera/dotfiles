@@ -1,5 +1,4 @@
 {
-  "theme": "auto",
   "cleanupPeriodDays": 400,
   "hooks": {
     "Stop": [
@@ -44,5 +43,11 @@
         ]
       }
     ]
+  },
+  "theme": "auto",
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "autoCompactWindow": 250000
+    }
   }
 }
