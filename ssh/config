@@ -1,1 +1,2 @@
+Include ~/projects/bin/ssh.config
 ServerAliveInterval 120
