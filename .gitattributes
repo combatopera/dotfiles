@@ -1,0 +1,6 @@
+/.* -dotfile
+/claude/.profile -dotfile
+/install -dotfile
+/project.arid -dotfile
+/test_install.py -dotfile
+/claude/skills/* dotfile

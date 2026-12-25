@@ -1,28 +1,48 @@
-#!/bin/bash
+#!/usr/bin/env python3
 
-set -e
+'''Symlink this repo's files into the home directory as dotfiles.
+Git-ignored paths are left out.
+The dotfile attribute in .gitattributes refines this: set on a directory, it links the directory as a whole; unset, it leaves the path out.'''
+from pathlib import Path, PurePosixPath
+import os, subprocess
 
-cd "$(dirname "$($(which greadlink || which readlink) -f "$0")")"
+class Git:
 
-prefix=~/
-relpwd="${PWD#$prefix}"
+    def __init__(self, repo):
+        self.repo = repo
 
-$(which gfind || which find) -type f | while read f; do
+    def run(self, *args, input = None):
+        return subprocess.run(['git', *args], cwd = self.repo, input = input, capture_output = True, check = True, text = True).stdout
 
-    f="${f:2}"
+    def paths(self):
+        return [PurePosixPath(p) for p in self.run('ls-files', '--cached', '--others', '--exclude-standard', '-z').split('\0')[:-1]]
 
-    [[ "$f" = .* || "$(basename "$f")" = .* || install = "$f" || project.arid = "$f" || pyproject.toml = "$f" || "$f" = var/* ]] && continue
+    def dotfileattrs(self, paths):
+        fields = self.run('check-attr', '-z', '--stdin', 'dotfile', input = ''.join(f"{p}\0" for p in paths)).split('\0')
+        return {PurePosixPath(p): v for p, v in zip(fields[::3], fields[2::3])}
 
-    path=~/".$f"
+    def linkables(self):
+        paths = self.paths()
+        attrs = self.dotfileattrs(dict.fromkeys(a for p in paths for a in outermostfirst(p)))
+        decisive = (next(a for a in outermostfirst(p) if 'unspecified' != attrs[a] or a == p) for p in paths)
+        return [a for a in dict.fromkeys(decisive) if 'unset' != attrs[a]]
 
-    [[ -e "$path" || ! -e "$(dirname "$path")" ]] && {
-        echo -n 'Skip: '
-        $(which gls || which ls) --color "$path" || true
-        continue
-    } >&2
+def outermostfirst(path):
+    return [*reversed(path.parents[:-1]), path]
 
-    esc="$(echo "$f" | tr -cd / | sed s:/:../:g)"
+def link(repo, home, relpath):
+    link = home / f".{relpath}"
+    if link.exists() or not link.parent.exists():
+        print(f"Skip: {link}" + (f" -> {os.readlink(link)}" if link.is_symlink() else ''))
+        return
+    os.symlink(target := os.path.relpath(repo / relpath, link.parent), tmp := link.with_name(f"{link.name}.dotfiles-tmp"))
+    os.replace(tmp, link) # Replaces a broken symlink, like ln --force.
+    print(f"'{link}' -> '{target}'")
 
-    $(which gln || which ln) -Tsfv "$esc$relpwd/$f" "$path"
+def main():
+    repo = Path(__file__).resolve().parent
+    for relpath in Git(repo).linkables():
+        link(repo, Path.home(), relpath)
 
-done
+if '__main__' == __name__:
+    main()
