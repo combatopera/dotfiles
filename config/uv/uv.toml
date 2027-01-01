@@ -1,0 +1,2 @@
+# uv expands neither ~ nor $HOME, but resolves a relative path from the folder of the link to this file, so ~/.config/uv must be a real folder.
+find-links = ["../../hub/arc/wheels"]
